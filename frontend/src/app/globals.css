@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/* Dark-first developer palette: colour is reserved for status. */
+@theme {
+  --color-bg: #0d1117;
+  --color-panel: #161b22;
+  --color-panel-2: #21262d;
+  --color-line: #30363d;
+  --color-fg: #e6edf3;
+  --color-muted: #8b949e;
+  --color-ok: #3fb950;
+  --color-ok-strong: #238636;
+  --color-run: #58a6ff;
+  --color-warn: #d29922;
+  --color-bad: #f85149;
+  --color-pr: #bc8cff;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+}

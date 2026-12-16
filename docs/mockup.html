@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Software Factory — Mockup</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--text:#e6edf3;--mute:#8b949e;--ok:#3fb950;--run:#58a6ff;--warn:#d29922;--bad:#f85149}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh}
+nav{width:210px;background:var(--panel);border-right:1px solid var(--line);padding:16px}
+nav h1{font-size:16px;margin:0 0 20px}nav a{display:block;padding:8px 10px;border-radius:6px;color:var(--mute);cursor:pointer;text-decoration:none}
+nav a.on,nav a:hover{background:#21262d;color:var(--text)}
+main{flex:1;overflow:auto;padding:24px}.screen{display:none}.screen.on{display:block}
+h2{margin:0 0 16px;font-size:20px}.row{display:flex;gap:16px;flex-wrap:wrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;flex:1;min-width:180px}
+.kpi b{font-size:26px;display:block}.mute{color:var(--mute)}
+.btn{background:#238636;color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font-weight:600}
+.btn.sec{background:#21262d;border:1px solid var(--line)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+table{width:100%;border-collapse:collapse}td,th{padding:9px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mute);font-weight:500}
+.pill{font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid}
+.s-run{color:var(--run);border-color:var(--run)}.s-ok{color:var(--ok);border-color:var(--ok)}.s-bad{color:var(--bad);border-color:var(--bad)}.s-q{color:var(--mute);border-color:var(--mute)}.s-pr{color:#bc8cff;border-color:#bc8cff}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.col h4{margin:0 0 8px;color:var(--mute);font-weight:500}
+.col .card{margin-bottom:8px;cursor:pointer;min-width:0}
+.pipe{display:flex;align-items:center;gap:6px;margin:8px 0 18px}.stage{padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel)}
+.stage.done{border-color:var(--ok);color:var(--ok)}.stage.now{border-color:var(--run);color:var(--run);box-shadow:0 0 0 2px #58a6ff33}
+.arrow{color:var(--mute)}.split{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:12px}
+pre{font:12px/1.6 ui-monospace,monospace;margin:0;white-space:pre-wrap}
+input,textarea,select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px;margin:4px 0 14px;font:inherit}
+label{color:var(--mute);font-size:13px}.add{color:var(--ok)}.del{color:var(--bad)}
+.choice{display:flex;gap:12px}.choice .card{cursor:pointer}.choice .card.on{border-color:var(--run)}
+</style></head><body>
+<nav><h1>🏭 Software Factory</h1>
+<a data-s="dash" class="on">Dashboard</a><a data-s="proj">Projects</a><a data-s="board">Requests</a><a data-s="run">Run detail</a><a data-s="new">New request</a><a data-s="newproj">New project</a><a data-s="set">Settings</a></nav>
+<main>
+
+<section id="dash" class="screen on">
+<div class="top"><h2>Dashboard</h2><button class="btn" data-go="new">+ New request</button></div>
+<div class="row">
+<div class="card kpi"><span class="mute">Running now</span><b>3</b></div>
+<div class="card kpi"><span class="mute">PRs awaiting review</span><b>5</b></div>
+<div class="card kpi"><span class="mute">Success rate (7d)</span><b>82%</b></div>
+<div class="card kpi"><span class="mute">Spend this week</span><b>$41.20</b></div></div>
+<h3>Recent runs</h3>
+<div class="card"><table><tr><th>Request</th><th>Project</th><th>Stage</th><th>Status</th><th>Cost</th></tr>
+<tr data-go="run" style="cursor:pointer"><td>Add refund endpoint</td><td>payments-api</td><td>Tester (attempt 2)</td><td><span class="pill s-run">Running</span></td><td>$1.80</td></tr>
+<tr><td>Invoice PDF export</td><td>billing-web</td><td>—</td><td><span class="pill s-pr">PR #142 open</span></td><td>$3.10</td></tr>
+<tr><td>New app: HR leave tracker</td><td>leave-tracker</td><td>Coder</td><td><span class="pill s-run">Running</span></td><td>$4.55</td></tr>
+<tr><td>Fix timezone bug</td><td>scheduler</td><td>Reviewer</td><td><span class="pill s-bad">Failed – budget</span></td><td>$2.00</td></tr>
+</table></div></section>
+
+<section id="proj" class="screen">
+<div class="top"><h2>Projects</h2><button class="btn" data-go="newproj">+ New project</button></div>
+<div class="row">
+<div class="card" data-go="board" style="cursor:pointer"><b>payments-api</b><div class="mute">FastAPI · existing repo</div><p>12 runs · 2 active</p></div>
+<div class="card"><b>billing-web</b><div class="mute">Next.js · existing repo</div><p>8 runs · 0 active</p></div>
+<div class="card"><b>leave-tracker</b><div class="mute">Full-stack · created by factory</div><p>1 run · 1 active</p></div></div></section>
+
+<section id="board" class="screen">
+<div class="top"><h2>payments-api · Requests</h2><button class="btn" data-go="new">+ New request</button></div>
+<div class="board">
+<div class="col"><h4>Queued</h4><div class="card">Rate-limit webhooks</div></div>
+<div class="col"><h4>Running</h4><div class="card" data-go="run">Add refund endpoint<div class="mute">Tester · 6m</div></div><div class="card">Currency rounding<div class="mute">Planner · 1m</div></div></div>
+<div class="col"><h4>PR Open</h4><div class="card">Idempotency keys<div class="mute">PR #88</div></div></div>
+<div class="col"><h4>Merged</h4><div class="card">Health check</div><div class="card">Stripe v2 client</div></div>
+<div class="col"><h4>Failed</h4><div class="card">Legacy cleanup<div class="mute">tests never passed</div></div></div>
+</div></section>
+
+<section id="run" class="screen">
+<div class="top"><div><h2>Add refund endpoint</h2><span class="mute">payments-api · run #231 · 6m 12s · $1.80 · attempt 2/5</span></div><button class="btn sec">Cancel run</button></div>
+<div class="pipe"><span class="stage done">✓ Planner</span><span class="arrow">→</span><span class="stage done">✓ Coder</span><span class="arrow">→</span><span class="stage now">● Tester</span><span class="arrow">→</span><span class="stage">Reviewer</span><span class="arrow">→</span><span class="stage">PR</span></div>
+<div class="split">
+<div class="card"><b>Spec & tasks</b><pre class="mute">
+POST /payments/{id}/refund
+- partial & full refunds
+- 409 if already refunded
+
+☑ Add Refund model
+☑ Add route + service
+☐ Tests for edge cases</pre></div>
+<div class="card"><b>Live log</b><pre>
+<span class="mute">12:04:10</span> [coder] wrote app/routes/refund.py
+<span class="mute">12:04:31</span> [tester] pytest -q
+<span class="mute">12:04:39</span> <span class="del">1 failed: test_double_refund</span>
+<span class="mute">12:04:40</span> [coder] fixing: missing 409 check
+<span class="mute">12:05:02</span> [tester] pytest -q
+<span class="mute">12:05:10</span> running… ▌</pre></div>
+<div class="card"><b>Changes</b><pre>
+<span class="add">+ app/routes/refund.py   +64</span>
+<span class="add">+ app/models/refund.py   +22</span>
+  app/main.py            +2 −0
+<span class="add">+ tests/test_refund.py   +88</span>
+
+Tests: 14 passed, 1 running</pre></div>
+</div></section>
+
+<section id="new" class="screen"><h2>New request</h2>
+<div class="card" style="max-width:640px">
+<label>Project</label><select><option>payments-api</option><option>billing-web</option></select>
+<label>Title</label><input placeholder="Add refund endpoint">
+<label>What should be built?</label><textarea rows="6" placeholder="Describe the feature, acceptance criteria, links…"></textarea>
+<label>Or import from GitHub issue</label><input placeholder="https://github.com/org/repo/issues/12">
+<label>Budget</label><select><option>Default ($5, 5 attempts, 30 min)</option><option>Large ($20, 10 attempts, 2h)</option></select>
+<button class="btn" data-go="run">Start run →</button> <span class="mute">  Runs automatically; you'll be notified when the PR is ready.</span>
+</div></section>
+
+<section id="newproj" class="screen"><h2>New project</h2>
+<div class="choice" style="max-width:640px;margin-bottom:16px"><div class="card on"><b>Connect existing repo</b><div class="mute">Build features & fixes</div></div><div class="card"><b>Create new app</b><div class="mute">From a template</div></div></div>
+<div class="card" style="max-width:640px">
+<label>Repository</label><input placeholder="github.com/org/payments-api">
+<label>Install / test / lint commands</label><input value="pip install -r requirements.txt · pytest · ruff check .">
+<label>Conventions (CLAUDE.md-style)</label><textarea rows="4" placeholder="Coding standards, architecture notes…"></textarea>
+<button class="btn">Create project</button></div></section>
+
+<section id="set" class="screen"><h2>Settings</h2>
+<div class="row"><div class="card"><b>Team</b><p class="mute">4 members · invite</p></div><div class="card"><b>GitHub</b><p class="s-ok" style="color:var(--ok)">Connected</p></div><div class="card"><b>Anthropic API key</b><p class="mute">••••••••</p></div><div class="card"><b>Notifications</b><p class="mute">Slack webhook</p></div></div></section>
+
+</main>
+<script>
+const show=s=>{document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id===s));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.s===s))};
+document.querySelectorAll('nav a').forEach(a=>a.onclick=()=>show(a.dataset.s));
+document.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>show(e.dataset.go));
+document.querySelectorAll('.choice .card').forEach(c=>c.onclick=()=>{document.querySelectorAll('.choice .card').forEach(x=>x.classList.remove('on'));c.classList.add('on')});
+</script></body></html>

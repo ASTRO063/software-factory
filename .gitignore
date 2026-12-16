@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+.venv/
+*.db
+.env
+backend/workspaces/
+backend/test-workspaces/
+.ruff_cache/
+.pytest_cache/
+
+# Node
+node_modules/
+.next/
+next-env.d.ts
+.env*.local
+
+.DS_Store
