@@ -3,6 +3,9 @@
 Internal tool that turns a written request into a pull request, fully automatically:
 **Planner → Coder → Tester → Reviewer → PR**, with automatic fix loops. Humans only review the PR.
 
+Requests live in a backlog (status, priority, labels). For existing repos the factory writes a project
+brief that a person reviews and every run reads, and it can suggest features into the backlog.
+
 - `frontend/`: Next.js UI (dashboard, projects, request board, live run view)
 - `backend/app/`: FastAPI API (projects, requests, runs, live events over SSE)
 - `backend/worker/`: LangGraph pipeline; each stage runs a Claude Agent SDK agent in the run's workspace
@@ -45,4 +48,5 @@ cd backend && uv run pytest
 - Runs execute as in-process asyncio tasks → move to a Redis-backed queue + worker processes.
 - LangGraph uses an in-memory checkpointer → `langgraph-checkpoint-postgres`.
 - Tables are created on startup → Alembic migrations.
+- Tables are created on startup without migrations: after pulling schema changes, delete `backend/factory.db`.
 - No login yet; anyone who can reach the server can use it.

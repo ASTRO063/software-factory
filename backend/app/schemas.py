@@ -2,11 +2,14 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
-from app.models import ProjectKind, RunStatus
+from app.models import JobStatus, Priority, ProjectKind, RequestStatus, RunStatus
 
 
 class ORM(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+
+
+# --- Projects ---------------------------------------------------------------
 
 
 class ProjectCreate(BaseModel):
@@ -23,9 +26,34 @@ class ProjectCreate(BaseModel):
     max_cost_usd: float | None = None
 
 
+class ProjectUpdate(BaseModel):
+    """Partial update; only fields that are sent are changed."""
+
+    name: str | None = None
+    default_branch: str | None = None
+    install_command: str | None = None
+    test_command: str | None = None
+    lint_command: str | None = None
+    conventions: str | None = None
+    max_attempts: int | None = None
+    max_cost_usd: float | None = None
+    brief: str | None = None
+    brief_reviewed: bool | None = None
+
+
 class ProjectOut(ORM, ProjectCreate):
     id: int
+    brief: str | None
+    brief_status: JobStatus
+    brief_error: str | None
+    brief_reviewed: bool
+    brief_updated_at: datetime | None
+    suggest_status: JobStatus
+    suggest_error: str | None
     created_at: datetime
+
+
+# --- Requests (the backlog) -------------------------------------------------
 
 
 class RequestCreate(BaseModel):
@@ -33,15 +61,48 @@ class RequestCreate(BaseModel):
     title: str
     body: str
     source_url: str | None = None
+    priority: Priority = Priority.medium
+    labels: list[str] = []
+    run: bool = False  # True = save and start a run now; False = save to the backlog
 
 
-class RequestOut(ORM):
+class RequestUpdate(BaseModel):
+    title: str | None = None
+    body: str | None = None
+    source_url: str | None = None
+    status: RequestStatus | None = None
+    priority: Priority | None = None
+    labels: list[str] | None = None
+
+
+class RequestBase(ORM):
     id: int
     project_id: int
     title: str
     body: str
     source_url: str | None
+    status: RequestStatus
+    priority: Priority
+    labels: list[str]
     created_at: datetime
+    updated_at: datetime
+
+
+class RunSummary(ORM):
+    id: int
+    status: RunStatus
+    stage: str | None
+    attempts: int
+    cost_usd: float
+    pr_url: str | None
+    created_at: datetime
+
+
+class RequestOut(RequestBase):
+    runs: list[RunSummary]
+
+
+# --- Runs -------------------------------------------------------------------
 
 
 class RunOut(ORM):
@@ -61,7 +122,7 @@ class RunOut(ORM):
 
 
 class RunWithRequest(RunOut):
-    request: RequestOut
+    request: RequestBase
 
 
 class RunEventOut(ORM):
@@ -76,6 +137,7 @@ class RunEventOut(ORM):
 class DashboardOut(BaseModel):
     running: int
     prs_awaiting_review: int
+    backlog: int
     success_rate_7d: float | None
     spend_7d_usd: float
     recent_runs: list[RunWithRequest]

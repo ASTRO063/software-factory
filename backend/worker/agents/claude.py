@@ -16,7 +16,8 @@ from worker.agents.base import AgentResult
 class ClaudeStageAgent:
     """Runs a stage with the Claude Agent SDK (Claude Code harness) inside the run's workspace."""
 
-    def __init__(self, run_id: int, model: str):
+    def __init__(self, run_id: int | None, model: str):
+        """run_id=None for project-level jobs (brief, suggestions) that have no run log."""
         self.run_id = run_id
         self.model = model
 
@@ -43,6 +44,8 @@ class ClaudeStageAgent:
         async for msg in query(prompt=prompt, options=options):
             if isinstance(msg, AssistantMessage):
                 for block in msg.content:
+                    if self.run_id is None:
+                        continue
                     if isinstance(block, TextBlock) and block.text.strip():
                         await events.emit(self.run_id, stage, "log", text=block.text)
                     elif isinstance(block, ToolUseBlock):

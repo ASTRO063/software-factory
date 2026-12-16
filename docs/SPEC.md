@@ -44,7 +44,16 @@ Request ─► Planner ─► Coder ─► Tester ─► Reviewer ─► PR open
    - *Existing repo*: connect GitHub repo, default branch, install/test/lint commands.
    - *New app*: choose a template (Next.js app, FastAPI service, full-stack) → factory creates the repo.
    - Project settings: conventions doc (like CLAUDE.md), secrets/env vars, budgets.
-3. **Requests** — title + description + optional attachments/links; import from a GitHub issue.
+3. **Requests backlog** — requests are saved like tickets: title, description, source link, priority
+   (low/medium/high/urgent), labels and a status (Backlog → Ready → In progress → PR open → Done / Failed).
+   Save to the backlog or save & run now; Run / Re-run any backlog, ready or failed request.
+   The project board shows requests by status, highest priority first.
+3a. **Project brief** (existing repos) — on connect, a read-only *repo analyst* agent writes a brief
+   (purpose, stack, structure, install/test commands, conventions, risky areas). A person reviews and
+   edits it ("Needs review" until marked reviewed); every run gets it as context. Regenerate any time.
+3b. **Feature suggestions** (optional) — "Suggest features" asks an agent, using the brief and the code,
+   for improvements; they land in the backlog labelled `suggested` with a priority. Nothing runs until a
+   person clicks Run.
 4. **Automatic pipeline** — stages above, run in a sandbox, retries with limits on attempts, time and cost.
 5. **Live run view** — stage graph, streaming agent log, files changed, test results. Read-only (no approvals), with a **Cancel** button.
 6. **PR output** — branch, PR description template, link back to run.
@@ -88,6 +97,6 @@ software-factory/
 
 ## Data model (first cut)
 - `User`, `Project(repo_url, kind, commands, conventions, budgets)`
-- `Request(project_id, title, body, source)`
+- `Request(project_id, title, body, source, status, priority, labels)`
 - `Run(request_id, status, stage, attempts, cost, pr_url, started_at, ended_at)`
 - `RunEvent(run_id, stage, type, payload, ts)` — powers live log via SSE/WebSocket

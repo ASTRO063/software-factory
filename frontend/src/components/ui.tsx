@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { RunStatus } from "@/lib/api";
+import type { Priority, RequestStatus, RunStatus } from "@/lib/api";
 
 export function PageHeader({ title, sub, action }: { title: string; sub?: ReactNode; action?: ReactNode }) {
   return (
@@ -82,3 +82,40 @@ export function ErrorBox({ error }: { error: string | null }) {
 }
 
 export const money = (n: number) => `$${n.toFixed(2)}`;
+
+const requestStyle: Record<RequestStatus, [string, string]> = {
+  backlog: ["Backlog", "text-muted border-muted"],
+  ready: ["Ready", "text-fg border-fg"],
+  in_progress: ["In progress", "text-run border-run"],
+  pr_open: ["PR open", "text-pr border-pr"],
+  done: ["Done", "text-ok border-ok"],
+  failed: ["Failed", "text-bad border-bad"],
+};
+
+export function RequestStatusPill({ status }: { status: RequestStatus }) {
+  const [label, style] = requestStyle[status];
+  return <span className={`rounded-full border px-2 py-0.5 text-xs ${style}`}>{label}</span>;
+}
+
+const priorityStyle: Record<Priority, string> = {
+  urgent: "bg-bad/20 text-bad",
+  high: "bg-warn/20 text-warn",
+  medium: "bg-panel-2 text-muted",
+  low: "bg-panel-2 text-muted",
+};
+
+export function PriorityBadge({ priority }: { priority: Priority }) {
+  return <span className={`rounded px-1.5 py-0.5 text-xs capitalize ${priorityStyle[priority]}`}>{priority}</span>;
+}
+
+export function Labels({ labels }: { labels: string[] }) {
+  return (
+    <>
+      {labels.map((l) => (
+        <span key={l} className={`rounded px-1.5 py-0.5 text-xs ${l === "suggested" ? "bg-pr/20 text-pr" : "bg-panel-2 text-muted"}`}>
+          {l}
+        </span>
+      ))}
+    </>
+  );
+}

@@ -7,12 +7,13 @@ import asyncio
 import logging
 from datetime import UTC, datetime
 
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app import events
 from app.config import settings
 from app.db import SessionLocal
-from app.models import Request, Run, RunStatus
+from app.models import Request, RequestStatus, Run, RunStatus
 from worker import workspace
 from worker.agents.claude import ClaudeStageAgent
 from worker.agents.fake import FakeStageAgent
@@ -20,6 +21,27 @@ from worker.graph import RunContext, build_graph
 
 log = logging.getLogger(__name__)
 _tasks: dict[int, asyncio.Task] = {}
+
+
+# Strong refs to fire-and-forget background jobs (brief, suggestions) so they aren't GC'd.
+_jobs: set[asyncio.Task] = set()
+
+
+def spawn(coro) -> None:
+    task = asyncio.create_task(coro)
+    _jobs.add(task)
+    task.add_done_callback(_jobs.discard)
+
+
+async def launch_run(db: AsyncSession, request: Request) -> Run:
+    """Create a run for a request, mark the request in progress, and start the pipeline."""
+    run = Run(request_id=request.id)
+    db.add(run)
+    request.status = RequestStatus.in_progress
+    await db.commit()
+    await db.refresh(run)
+    start_run(run.id)
+    return run
 
 
 def start_run(run_id: int) -> None:
@@ -38,6 +60,16 @@ async def _update(run_id: int, **fields) -> None:
         run = await db.get(Run, run_id)
         for k, v in fields.items():
             setattr(run, k, v)
+        await db.commit()
+
+
+async def _sync_request(run_id: int) -> None:
+    """Move the backlog request along with its run's outcome."""
+    async with SessionLocal() as db:
+        run = await db.get(Run, run_id, options=[selectinload(Run.request)])
+        run.request.status = (
+            RequestStatus.pr_open if run.status == RunStatus.pr_open else RequestStatus.failed
+        )
         await db.commit()
 
 
@@ -104,4 +136,5 @@ async def _execute(run_id: int) -> None:
         await _update(run_id, status=RunStatus.failed, error=str(e)[-4000:])
     finally:
         await _update(run_id, ended_at=datetime.now(UTC))
+        await _sync_request(run_id)
         await events.emit(run_id, "run", "run_end")

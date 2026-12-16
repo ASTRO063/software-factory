@@ -28,7 +28,10 @@ class RunContext:
 
 
 def build_graph(ctx: RunContext):
-    system = prompts.BASE.format(conventions=ctx.project.conventions or "(none)")
+    system = prompts.BASE.format(
+        conventions=ctx.project.conventions or "(none)",
+        brief=ctx.project.brief or "(no brief yet)",
+    )
 
     async def call(state: RunState, stage: str, prompt: str, tools: list[str]):
         await events.emit(state["run_id"], stage, "stage_start")

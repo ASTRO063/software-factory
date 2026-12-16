@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Button, Card, ErrorBox, Field, PageHeader, inputClass } from "@/components/ui";
-import { post, type Project, type Run } from "@/lib/api";
+import { PRIORITIES, parseLabels, post, type Project, type Request } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 
 function NewRequestForm() {
@@ -16,14 +16,18 @@ function NewRequestForm() {
   async function submit(form: FormData) {
     setBusy(true);
     setError(null);
+    const runNow = form.get("intent") === "run";
     try {
-      const run = await post<Run>("/requests", {
+      const req = await post<Request>("/requests", {
         project_id: Number(form.get("project_id")),
         title: form.get("title"),
         body: form.get("body"),
         source_url: (form.get("source_url") as string) || null,
+        priority: form.get("priority"),
+        labels: parseLabels((form.get("labels") as string) ?? ""),
+        run: runNow,
       });
-      router.push(`/runs/${run.id}`);
+      router.push(runNow && req.runs.length ? `/runs/${req.runs[0].id}` : `/projects/${req.project_id}`);
     } catch (e) {
       setError(String(e));
       setBusy(false);
@@ -44,12 +48,27 @@ function NewRequestForm() {
         <Field label="What should be built?">
           <textarea name="body" required rows={7} className={inputClass} placeholder="Describe the feature, acceptance criteria, links…" />
         </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Priority">
+            <select name="priority" defaultValue="medium" className={inputClass}>
+              {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </Field>
+          <Field label="Labels (comma-separated)">
+            <input name="labels" className={inputClass} placeholder="ui, auth" />
+          </Field>
+        </div>
         <Field label="Source issue (optional)">
           <input name="source_url" className={inputClass} placeholder="https://github.com/org/repo/issues/12" />
         </Field>
         <div className="flex items-center gap-3">
-          <Button type="submit" disabled={busy || !projects?.length}>{busy ? "Starting…" : "Start run →"}</Button>
-          <span className="text-muted">Runs automatically; you only review the final PR.</span>
+          <Button type="submit" name="intent" value="backlog" variant="secondary" disabled={busy || !projects?.length}>
+            Save to backlog
+          </Button>
+          <Button type="submit" name="intent" value="run" disabled={busy || !projects?.length}>
+            Save &amp; run now →
+          </Button>
+          <span className="text-muted">A run is fully automatic; you only review the final PR.</span>
         </div>
       </form>
     </Card>

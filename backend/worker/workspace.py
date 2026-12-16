@@ -60,6 +60,21 @@ async def prepare(project: Project, run_id: int) -> tuple[Path, str]:
     return path, branch
 
 
+async def checkout_default(project: Project, name: str) -> Path:
+    """Fresh read-only checkout of the default branch, for analysis jobs."""
+    path = (settings.workspaces_dir / name).resolve()
+    if path.exists():
+        shutil.rmtree(path)
+    settings.workspaces_dir.mkdir(parents=True, exist_ok=True)
+    res = await sh(
+        f"git clone --depth 1 --branch {project.default_branch} {project.repo_url} {path}",
+        cwd=settings.workspaces_dir,
+    )
+    if not res.ok:
+        raise RuntimeError(f"git clone failed:\n{res.output}")
+    return path
+
+
 async def publish(project: Project, path: Path, branch: str, title: str, body: str) -> str:
     """Commit, push the branch and open a PR. Never pushes to or merges the default branch."""
     await sh(f"git add -A && git commit -qm {_q('feat: ' + title)}", cwd=path)

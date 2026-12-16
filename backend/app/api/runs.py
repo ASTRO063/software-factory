@@ -9,7 +9,7 @@ from sqlalchemy.orm import selectinload
 
 from app import events
 from app.db import Db
-from app.models import Request, Run, RunEvent, RunStatus
+from app.models import Request, RequestStatus, Run, RunEvent, RunStatus
 from app.schemas import DashboardOut, RunEventOut, RunWithRequest
 from worker.runner import cancel_run
 
@@ -84,6 +84,11 @@ async def dashboard(db: Db):
         count(Run.created_at >= since, Run.status.in_([RunStatus.pr_open, RunStatus.merged]))
     ) or 0
     failed = await db.scalar(count(Run.created_at >= since, Run.status == RunStatus.failed)) or 0
+    backlog = await db.scalar(
+        select(func.count(Request.id)).where(
+            Request.status.in_([RequestStatus.backlog, RequestStatus.ready])
+        )
+    ) or 0
     spend = await db.scalar(
         select(func.coalesce(func.sum(Run.cost_usd), 0.0)).where(Run.created_at >= since)
     )
@@ -95,6 +100,7 @@ async def dashboard(db: Db):
     return DashboardOut(
         running=running,
         prs_awaiting_review=prs,
+        backlog=backlog,
         success_rate_7d=(ok / (ok + failed)) if (ok + failed) else None,
         spend_7d_usd=float(spend or 0),
         recent_runs=recent,

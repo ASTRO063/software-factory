@@ -16,6 +16,30 @@ class ProjectKind(str, enum.Enum):
     new_app = "new_app"  # factory creates the repo from a template
 
 
+class RequestStatus(str, enum.Enum):
+    backlog = "backlog"  # saved, not yet triaged
+    ready = "ready"  # approved, waiting to run
+    in_progress = "in_progress"  # a run is going
+    pr_open = "pr_open"  # PR waiting for human review
+    done = "done"  # PR merged / closed by a person
+    failed = "failed"  # last run failed or was cancelled
+
+
+class Priority(str, enum.Enum):
+    low = "low"
+    medium = "medium"
+    high = "high"
+    urgent = "urgent"
+
+
+class JobStatus(str, enum.Enum):
+    """State of a project-level background job (brief analysis, suggestions)."""
+
+    idle = "idle"
+    running = "running"
+    failed = "failed"
+
+
 class RunStatus(str, enum.Enum):
     queued = "queued"
     running = "running"
@@ -40,6 +64,14 @@ class Project(Base):
     conventions: Mapped[str | None] = mapped_column(Text)
     max_attempts: Mapped[int | None] = mapped_column(Integer)
     max_cost_usd: Mapped[float | None] = mapped_column(Float)
+    # Project brief: written by the analyst agent, reviewed/edited by a person, fed to every run.
+    brief: Mapped[str | None] = mapped_column(Text)
+    brief_status: Mapped[JobStatus] = mapped_column(Enum(JobStatus), default=JobStatus.idle)
+    brief_error: Mapped[str | None] = mapped_column(Text)
+    brief_reviewed: Mapped[bool] = mapped_column(default=False)
+    brief_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    suggest_status: Mapped[JobStatus] = mapped_column(Enum(JobStatus), default=JobStatus.idle)
+    suggest_error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
     requests: Mapped[list["Request"]] = relationship(back_populates="project")
@@ -53,10 +85,14 @@ class Request(Base):
     title: Mapped[str] = mapped_column(String(300))
     body: Mapped[str] = mapped_column(Text)
     source_url: Mapped[str | None] = mapped_column(String(500))  # e.g. GitHub issue
+    status: Mapped[RequestStatus] = mapped_column(Enum(RequestStatus), default=RequestStatus.backlog)
+    priority: Mapped[Priority] = mapped_column(Enum(Priority), default=Priority.medium)
+    labels: Mapped[list[str]] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 
     project: Mapped[Project] = relationship(back_populates="requests")
-    runs: Mapped[list["Run"]] = relationship(back_populates="request")
+    runs: Mapped[list["Run"]] = relationship(back_populates="request", order_by="Run.id")
 
 
 class Run(Base):

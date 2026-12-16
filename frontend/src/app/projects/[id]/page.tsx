@@ -1,51 +1,68 @@
 "use client";
 
-import { Suspense } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ButtonLink, Card, ErrorBox, PageHeader } from "@/components/ui";
-import type { Project, Run, RunStatus } from "@/lib/api";
+import { Suspense, useState } from "react";
+import { BriefPanel } from "@/components/brief-panel";
+import { RequestCard } from "@/components/request-card";
+import { Button, ButtonLink, ErrorBox, PageHeader } from "@/components/ui";
+import { PRIORITIES, post, type Project, type Request, type RequestStatus } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 
-const COLUMNS: { title: string; statuses: RunStatus[] }[] = [
-  { title: "Queued", statuses: ["queued"] },
-  { title: "Running", statuses: ["running"] },
+const COLUMNS: { title: string; statuses: RequestStatus[] }[] = [
+  { title: "Backlog", statuses: ["backlog"] },
+  { title: "Ready", statuses: ["ready"] },
+  { title: "In progress", statuses: ["in_progress"] },
   { title: "PR open", statuses: ["pr_open"] },
-  { title: "Merged", statuses: ["merged"] },
-  { title: "Failed", statuses: ["failed", "cancelled"] },
+  { title: "Done / Failed", statuses: ["done", "failed"] },
 ];
 
-function ProjectBoardPageInner() {
+const byPriority = (a: Request, b: Request) => PRIORITIES.indexOf(a.priority) - PRIORITIES.indexOf(b.priority);
+
+function ProjectBoardInner() {
   const { id } = useParams<{ id: string }>();
-  const { data: project } = useApi<Project>(`/projects/${id}`);
-  const { data: runs, error } = useApi<Run[]>(`/runs?project_id=${id}`, 3000);
+  const project = useApi<Project>(`/projects/${id}`, 3000);
+  const requests = useApi<Request[]>(`/requests?project_id=${id}`, 3000);
+  const [error, setError] = useState<string | null>(null);
+  const p = project.data;
+  const suggesting = p?.suggest_status === "running";
+  const reload = () => { project.reload(); requests.reload(); };
 
   return (
     <>
       <PageHeader
-        title={project ? `${project.name} · Requests` : "Requests"}
-        sub={project?.repo_url ?? project?.template}
-        action={<ButtonLink href={`/requests/new?project=${id}`}>+ New request</ButtonLink>}
-      />
-      <ErrorBox error={error} />
-      <div className="grid grid-cols-5 gap-3">
-        {COLUMNS.map((col) => (
-          <div key={col.title}>
-            <h4 className="mb-2 text-muted">{col.title}</h4>
-            {runs
-              ?.filter((r) => col.statuses.includes(r.status))
-              .map((r) => (
-                <Link key={r.id} href={`/runs/${r.id}`}>
-                  <Card className="mb-2 hover:border-run">
-                    <div>{r.request.title}</div>
-                    <div className="text-xs text-muted">
-                      {r.status === "running" ? `${r.stage} · attempt ${r.attempts}` : `run #${r.id}`}
-                    </div>
-                  </Card>
-                </Link>
-              ))}
+        title={p?.name ?? "Project"}
+        sub={p?.repo_url ?? p?.template}
+        action={
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              disabled={!p?.brief || suggesting}
+              title={p?.brief ? "Ask an agent for improvement ideas" : "Generate the brief first"}
+              onClick={async () => {
+                setError(null);
+                try { await post(`/projects/${id}/suggest`); } catch (e) { setError(String(e)); }
+                reload();
+              }}
+            >
+              {suggesting ? "Suggesting…" : "✨ Suggest features"}
+            </Button>
+            <ButtonLink href={`/requests/new?project=${id}`}>+ New request</ButtonLink>
           </div>
-        ))}
+        }
+      />
+      <ErrorBox error={error ?? project.error ?? requests.error} />
+      {p?.suggest_status === "failed" && <ErrorBox error={`Suggestions failed: ${p.suggest_error}`} />}
+      {p && <BriefPanel project={p} onChange={reload} />}
+      <div className="grid grid-cols-5 gap-3">
+        {COLUMNS.map((col) => {
+          const items = (requests.data ?? []).filter((r) => col.statuses.includes(r.status)).sort(byPriority);
+          return (
+            <div key={col.title}>
+              <h4 className="mb-2 text-muted">{col.title} <span className="text-xs">({items.length})</span></h4>
+              {items.map((r) => <RequestCard key={r.id} request={r} onChange={reload} />)}
+            </div>
+          );
+        })}
       </div>
     </>
   );
@@ -54,7 +71,7 @@ function ProjectBoardPageInner() {
 export default function ProjectBoardPage() {
   return (
     <Suspense>
-      <ProjectBoardPageInner />
+      <ProjectBoardInner />
     </Suspense>
   );
 }

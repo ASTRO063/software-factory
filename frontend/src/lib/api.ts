@@ -2,6 +2,11 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000
 
 export type ProjectKind = "existing" | "new_app";
 export type RunStatus = "queued" | "running" | "pr_open" | "merged" | "failed" | "cancelled";
+export type RequestStatus = "backlog" | "ready" | "in_progress" | "pr_open" | "done" | "failed";
+export type Priority = "low" | "medium" | "high" | "urgent";
+export type JobStatus = "idle" | "running" | "failed";
+
+export const PRIORITIES: Priority[] = ["urgent", "high", "medium", "low"];
 
 export interface Project {
   id: number;
@@ -16,16 +21,41 @@ export interface Project {
   conventions: string | null;
   max_attempts: number | null;
   max_cost_usd: number | null;
+  brief: string | null;
+  brief_status: JobStatus;
+  brief_error: string | null;
+  brief_reviewed: boolean;
+  brief_updated_at: string | null;
+  suggest_status: JobStatus;
+  suggest_error: string | null;
   created_at: string;
 }
 
-export interface Request {
+export interface RequestBase {
   id: number;
   project_id: number;
   title: string;
   body: string;
   source_url: string | null;
+  status: RequestStatus;
+  priority: Priority;
+  labels: string[];
   created_at: string;
+  updated_at: string;
+}
+
+export interface RunSummary {
+  id: number;
+  status: RunStatus;
+  stage: string | null;
+  attempts: number;
+  cost_usd: number;
+  pr_url: string | null;
+  created_at: string;
+}
+
+export interface Request extends RequestBase {
+  runs: RunSummary[];
 }
 
 export interface Run {
@@ -42,7 +72,7 @@ export interface Run {
   started_at: string | null;
   ended_at: string | null;
   created_at: string;
-  request: Request;
+  request: RequestBase;
 }
 
 export interface RunEvent {
@@ -57,6 +87,7 @@ export interface RunEvent {
 export interface Dashboard {
   running: number;
   prs_awaiting_review: number;
+  backlog: number;
   success_rate_7d: number | null;
   spend_7d_usd: number;
   recent_runs: Run[];
@@ -74,3 +105,10 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const post = <T>(path: string, body?: unknown) =>
   api<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
+
+export const patch = <T>(path: string, body: unknown) =>
+  api<T>(path, { method: "PATCH", body: JSON.stringify(body) });
+
+/** Parse "a, b ,c" into ["a","b","c"]. */
+export const parseLabels = (s: string) =>
+  s.split(",").map((l) => l.trim()).filter(Boolean);
