@@ -26,6 +26,7 @@ export default function NewProjectPage() {
         name: val("name"),
         kind,
         repo_url: kind === "existing" ? val("repo_url") : null,
+        local_path: kind === "existing" ? val("local_path") : null,
         default_branch: val("default_branch") ?? "main",
         template: kind === "new_app" ? val("template") : null,
         install_command: val("install_command"),
@@ -61,9 +62,14 @@ export default function NewProjectPage() {
         <form action={submit}>
           <Field label="Name"><input name="name" required className={inputClass} placeholder="payments-api" /></Field>
           {kind === "existing" ? (
-            <Field label="Repository URL">
-              <input name="repo_url" required className={inputClass} placeholder="https://github.com/org/payments-api" />
-            </Field>
+            <>
+              <Field label="Local path (optional): runs use git worktrees of your checkout and its git login">
+                <input name="local_path" className={inputClass} placeholder="~/code/payments-api" />
+              </Field>
+              <Field label="Repository URL (needed if no local path)">
+                <input name="repo_url" className={inputClass} placeholder="https://github.com/org/payments-api" />
+              </Field>
+            </>
           ) : (
             <Field label="Template">
               <select name="template" className={inputClass}>

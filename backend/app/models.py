@@ -56,6 +56,9 @@ class Project(Base):
     name: Mapped[str] = mapped_column(String(200), unique=True)
     kind: Mapped[ProjectKind] = mapped_column(Enum(ProjectKind))
     repo_url: Mapped[str | None] = mapped_column(String(500))
+    # Optional local checkout: runs use git worktrees of it, so its remotes, git identity
+    # and credentials are reused and the user's own working copy is never touched.
+    local_path: Mapped[str | None] = mapped_column(String(1000))
     default_branch: Mapped[str] = mapped_column(String(100), default="main")
     template: Mapped[str | None] = mapped_column(String(100))
     install_command: Mapped[str | None] = mapped_column(String(500))

@@ -16,6 +16,7 @@ class ProjectCreate(BaseModel):
     name: str
     kind: ProjectKind
     repo_url: str | None = None
+    local_path: str | None = None
     default_branch: str = "main"
     template: str | None = None
     install_command: str | None = None
@@ -30,6 +31,7 @@ class ProjectUpdate(BaseModel):
     """Partial update; only fields that are sent are changed."""
 
     name: str | None = None
+    local_path: str | None = None
     default_branch: str | None = None
     install_command: str | None = None
     test_command: str | None = None

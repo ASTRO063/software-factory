@@ -40,7 +40,15 @@ async def prepare(project: Project, run_id: int) -> tuple[Path, str]:
         shutil.rmtree(path)
     branch = f"factory/run-{run_id}"
 
-    if project.kind == ProjectKind.existing:
+    if project.local_path:
+        # Worktree of the user's checkout: shares its objects, remotes, identity and credentials.
+        src = Path(project.local_path)
+        await _drop_worktree(src, path)
+        await sh(f"git branch -D {branch}", cwd=src)
+        await sh("git fetch -q origin", cwd=src)  # best effort; fine offline or without a remote
+        base = await _base_ref(src, project.default_branch)
+        await _check(sh(f"git worktree add -q -b {branch} {_q(str(path))} {base}", cwd=src))
+    elif project.kind == ProjectKind.existing:
         res = await sh(f"git clone {project.repo_url} {path}", cwd=settings.workspaces_dir)
         if not res.ok:
             raise RuntimeError(f"git clone failed:\n{res.output}")
@@ -66,6 +74,12 @@ async def checkout_default(project: Project, name: str) -> Path:
     if path.exists():
         shutil.rmtree(path)
     settings.workspaces_dir.mkdir(parents=True, exist_ok=True)
+    if project.local_path:
+        src = Path(project.local_path)
+        await _drop_worktree(src, path)
+        base = await _base_ref(src, project.default_branch)
+        await _check(sh(f"git worktree add -q --detach {_q(str(path))} {base}", cwd=src))
+        return path
     res = await sh(
         f"git clone --depth 1 --branch {project.default_branch} {project.repo_url} {path}",
         cwd=settings.workspaces_dir,
@@ -88,6 +102,19 @@ async def publish(project: Project, path: Path, branch: str, title: str, body: s
         f"gh pr create --base {project.default_branch} --head {branch} "
         f"--title {_q(title)} --body {_q(body)}", cwd=path))
     return res.output.strip().splitlines()[-1]
+
+
+async def _drop_worktree(src: Path, path: Path) -> None:
+    await sh(f"git worktree remove --force {_q(str(path))}", cwd=src)
+    if path.exists():
+        shutil.rmtree(path)
+    await sh("git worktree prune", cwd=src)
+
+
+async def _base_ref(src: Path, branch: str) -> str:
+    """Prefer the remote's copy of the default branch, else the local one."""
+    remote = await sh(f"git rev-parse -q --verify origin/{branch}", cwd=src)
+    return f"origin/{branch}" if remote.ok else branch
 
 
 async def _check(coro) -> CommandResult:

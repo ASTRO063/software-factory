@@ -13,6 +13,7 @@ export interface Project {
   name: string;
   kind: ProjectKind;
   repo_url: string | null;
+  local_path: string | null;
   default_branch: string;
   template: string | null;
   install_command: string | null;

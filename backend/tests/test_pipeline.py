@@ -4,6 +4,7 @@ import asyncio
 import os
 import shutil
 import subprocess
+from pathlib import Path
 
 os.environ.update(
     FACTORY_DATABASE_URL="sqlite+aiosqlite:///./test.db",
@@ -18,6 +19,7 @@ import pytest
 from app.db import Base, engine
 from app.main import app
 from worker.project_jobs import parse_suggestions
+from worker.workspace import sh
 
 
 @pytest.fixture(autouse=True)
@@ -144,3 +146,24 @@ def test_suggest_requires_brief():
 def test_parse_suggestions_tolerates_prose():
     text = 'Here you go:\n```json\n[{"title": "A", "body": "b"}, {"nope": 1}]\n```\nThanks'
     assert [i["title"] for i in parse_suggestions(text)] == ["A"]
+
+
+def test_local_path_runs_in_a_worktree(local_repo, tmp_path):
+    async def scenario(c):
+        bad = await c.post("/api/projects", json={
+            "name": "bad", "kind": "existing", "local_path": str(tmp_path / "nope")})
+        assert bad.status_code == 422
+        p = await c.post("/api/projects", json={
+            "name": "local", "kind": "existing", "local_path": local_repo})
+        assert p.status_code == 201, p.text
+        pid = p.json()["id"]
+        await wait_for(c, f"/api/projects/{pid}", lambda d: d["brief_status"] != "running")
+        r = (await c.post("/api/requests", json={
+            "project_id": pid, "title": "Local change", "body": "x", "run": True})).json()
+        done = await wait_for(c, f"/api/requests/{r['id']}",
+                              lambda d: d["status"] not in ("in_progress", "ready"))
+        assert done["status"] == "pr_open", done
+        branches = (await sh("git branch --list 'factory/*'", cwd=Path(local_repo))).output
+        assert "factory/run-" in branches  # the branch lives in the user's own repo
+
+    run_app(scenario)

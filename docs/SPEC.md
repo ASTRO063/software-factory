@@ -96,7 +96,8 @@ software-factory/
 ```
 
 ## Data model (first cut)
-- `User`, `Project(repo_url, kind, commands, conventions, budgets)`
+- `User`, `Project(repo_url, local_path, kind, commands, conventions, budgets)`
+- **Local path (optional):** an existing-repo project may point at a local checkout. Runs then use `git worktree` branches of that repo (`factory/run-N`), so they reuse its remotes, git identity and credentials, and never touch the working copy itself. The repo URL is then optional.
 - `Request(project_id, title, body, source, status, priority, labels)`
 - `Run(request_id, status, stage, attempts, cost, pr_url, started_at, ended_at)`
 - `RunEvent(run_id, stage, type, payload, ts)` — powers live log via SSE/WebSocket

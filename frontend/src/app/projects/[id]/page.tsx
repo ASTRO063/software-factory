@@ -31,7 +31,7 @@ function ProjectBoardInner() {
     <>
       <PageHeader
         title={p?.name ?? "Project"}
-        sub={p?.repo_url ?? p?.template}
+        sub={p?.local_path ?? p?.repo_url ?? p?.template}
         action={
           <div className="flex gap-2">
             <Button

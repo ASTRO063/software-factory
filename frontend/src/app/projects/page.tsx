@@ -18,7 +18,7 @@ export default function ProjectsPage() {
             <Card className="hover:border-run">
               <div className="font-semibold">{p.name}</div>
               <div className="text-muted">
-                {p.kind === "existing" ? p.repo_url : `New app · ${p.template}`}
+                {p.kind === "existing" ? (p.local_path ?? p.repo_url) : `New app · ${p.template}`}
               </div>
             </Card>
           </Link>
