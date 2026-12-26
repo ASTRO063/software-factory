@@ -25,6 +25,15 @@ uv sync
 uv run uvicorn app.main:app --reload
 ```
 
+Create your login (run it again to add a teammate or reset a password):
+
+```bash
+uv run python -m app.create_user you@example.com
+```
+
+When hosting over HTTPS, set `FACTORY_COOKIE_SECURE=true` and list the UI's address in `FACTORY_CORS_ORIGINS`.
+The UI and API must share a parent domain (or `localhost`) for the login cookie to work.
+
 Frontend (http://localhost:3000):
 
 ```bash
@@ -49,4 +58,4 @@ cd backend && uv run pytest
 - LangGraph uses an in-memory checkpointer → `langgraph-checkpoint-postgres`.
 - Tables are created on startup → Alembic migrations.
 - Tables are created on startup without migrations: after pulling schema changes, delete `backend/factory.db`.
-- No login yet; anyone who can reach the server can use it.
+- Login has no roles: every member can see and do everything, including setting the shell commands runs execute.

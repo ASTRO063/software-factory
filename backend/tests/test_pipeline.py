@@ -16,8 +16,12 @@ os.environ.update(
 import httpx
 import pytest
 
+from app import auth
+from app.config import settings
 from app.db import Base, engine
 from app.main import app
+from app.models import Project, ProjectKind
+from worker import workspace
 from worker.project_jobs import parse_suggestions
 from worker.workspace import sh
 
@@ -41,14 +45,24 @@ def local_repo(tmp_path):
     return str(repo)
 
 
-def run_app(scenario):
+EMAIL, PASSWORD = "dev@example.com", "correct horse battery"
+
+
+async def login(c, password=PASSWORD, email=EMAIL):
+    return await c.post("/api/auth/login", json={"email": email, "password": password})
+
+
+def run_app(scenario, logged_in=True):
     async def go():
         async with engine.begin() as conn:  # fresh schema per test
             await conn.run_sync(Base.metadata.drop_all)
         async with app.router.lifespan_context(app):
+            await auth.set_password(EMAIL, PASSWORD)
             transport = httpx.ASGITransport(app=app)
             async with httpx.AsyncClient(transport=transport, base_url="http://t") as c:
                 try:
+                    if logged_in:
+                        assert (await login(c)).status_code == 200
                     await scenario(c)
                 finally:
                     await asyncio.sleep(0.5)  # let background jobs finish writing
@@ -167,3 +181,72 @@ def test_local_path_runs_in_a_worktree(local_repo, tmp_path):
         assert "factory/run-" in branches  # the branch lives in the user's own repo
 
     run_app(scenario)
+
+
+def test_traces_record_tool_calls_and_are_served(tmp_path, monkeypatch):
+    from app.config import settings
+    from worker.tracing import Trace
+
+    monkeypatch.setattr(settings, "traces_dir", tmp_path / "traces")
+    t = Trace("run-7", "coder")
+    t.write("agent_start", model="m", tools=["Read"], prompt="p")
+    t.write("tool_use", id="tu1", name="Read", input={"file_path": "a.py"})
+    t.write("tool_result", tool_use_id="tu1", name="Read", is_error=False, output="x" * 20_000)
+    t.write("agent_end", cost_usd=0.01, num_turns=2)
+
+    async def scenario(c):
+        assert [x["name"] for x in (await c.get("/api/traces")).json()] == ["run-7"]
+        records = (await c.get("/api/traces/run-7")).json()
+        assert [r["type"] for r in records] == ["agent_start", "tool_use", "tool_result", "agent_end"]
+        assert "duration_ms" in records[2] and len(records[2]["output"]) < 9000
+        assert (await c.get("/api/traces/..%2Fsecret")).status_code == 404
+
+    run_app(scenario)
+
+
+@pytest.mark.parametrize("field", ["repo_url", "default_branch"])
+@pytest.mark.parametrize("source", ["clone", "local", "new_app"])
+@pytest.mark.parametrize("job", ["prepare", "checkout_default"])
+@pytest.mark.parametrize("payload", ["x; touch {m}; #", "$(touch {m})", "x' ; touch {m}; '"])
+def test_project_values_cannot_inject_shell_commands(
+    field, source, job, payload, local_repo, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(settings, "workspaces_dir", tmp_path / "ws")
+    settings.workspaces_dir.mkdir()
+    marker = tmp_path / "pwned"
+    project = Project(
+        name="p", default_branch="main", repo_url=local_repo,
+        kind=ProjectKind.new_app if source == "new_app" else ProjectKind.existing,
+        local_path=local_repo if source == "local" else None,
+    )
+    setattr(project, field, payload.format(m=marker))
+    coro = (workspace.prepare(project, 1) if job == "prepare"
+            else workspace.checkout_default(project, "job"))
+    try:
+        asyncio.run(coro)
+    except RuntimeError:
+        pass  # git rejecting the bogus value is fine; running it is not
+    assert not marker.exists()
+
+
+@pytest.mark.parametrize("field", ["repo_url", "default_branch"])
+def test_project_values_cannot_be_git_options(field, local_repo, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "workspaces_dir", tmp_path)
+    project = Project(name="p", kind=ProjectKind.existing, default_branch="main", repo_url=local_repo)
+    setattr(project, field, "--upload-pack=true")
+    with pytest.raises(ValueError, match="may not start with"):
+        asyncio.run(workspace.checkout_default(project, "job"))
+
+
+def test_publish_quotes_the_default_branch(tmp_path, monkeypatch):
+    commands = []
+
+    async def fake_sh(cmd, cwd, timeout=900):
+        commands.append(cmd)
+        return workspace.CommandResult(0, "https://example.test/pr/1")
+
+    monkeypatch.setattr(workspace, "sh", fake_sh)
+    project = Project(name="p", kind=ProjectKind.new_app, default_branch="x; id")
+    asyncio.run(workspace.publish(project, tmp_path, "factory/run-1", "t", "b"))
+    assert any("git checkout -q 'x; id' &&" in c for c in commands)
+    assert any("--base 'x; id' --head" in c for c in commands)

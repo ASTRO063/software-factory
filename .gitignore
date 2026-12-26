@@ -2,6 +2,7 @@
 __pycache__/
 .venv/
 *.db
+*.db.bak*
 .env
 backend/workspaces/
 backend/test-workspaces/
@@ -15,3 +16,4 @@ next-env.d.ts
 .env*.local
 
 .DS_Store
+backend/traces/

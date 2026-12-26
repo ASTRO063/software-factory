@@ -1,7 +1,7 @@
 import { Card, PageHeader } from "@/components/ui";
 
 const items = [
-  ["Team", "Invite teammates (coming soon)"],
+  ["Team", "Add a teammate or reset a password: `uv run python -m app.create_user <email>` in backend/"],
   ["GitHub", "Uses the `gh` CLI login on the machine running the backend"],
   ["Anthropic", "Agents use the backend's ANTHROPIC_API_KEY or `ant auth login`"],
   ["Notifications", "Slack webhook (coming soon)"],

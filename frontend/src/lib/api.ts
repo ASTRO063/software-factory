@@ -94,12 +94,22 @@ export interface Dashboard {
   recent_runs: Run[];
 }
 
+/** Fired on `window` when the API says the session is missing or expired. */
+export const LOGGED_OUT = "factory:logged-out";
+
+export interface User {
+  id: number;
+  email: string;
+}
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}/api${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", ...init?.headers },
     cache: "no-store",
+    credentials: "include", // the login cookie
   });
+  if (res.status === 401) window.dispatchEvent(new Event(LOGGED_OUT));
   if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
   return res.json() as Promise<T>;
 }
@@ -113,3 +123,19 @@ export const patch = <T>(path: string, body: unknown) =>
 /** Parse "a, b ,c" into ["a","b","c"]. */
 export const parseLabels = (s: string) =>
   s.split(",").map((l) => l.trim()).filter(Boolean);
+
+export interface TraceSummary {
+  name: string;
+  updated_at: string;
+  size: number;
+}
+
+/** One line of a local trace (backend/traces/<name>.jsonl). Extra fields depend on `type`. */
+export interface TraceRecord {
+  ts: string;
+  trace: string;
+  stage: string;
+  type: "agent_start" | "session" | "text" | "thinking" | "tool_use" | "tool_result" | "usage" | "agent_end";
+  elapsed_ms: number;
+  [key: string]: unknown;
+}

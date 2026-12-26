@@ -1,12 +1,25 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models import JobStatus, Priority, ProjectKind, RequestStatus, RunStatus
 
 
 class ORM(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+
+
+# --- Login ------------------------------------------------------------------
+
+
+class LoginIn(BaseModel):
+    email: str = Field(max_length=320)
+    password: str = Field(max_length=1000)
+
+
+class UserOut(ORM):
+    id: int
+    email: str
 
 
 # --- Projects ---------------------------------------------------------------

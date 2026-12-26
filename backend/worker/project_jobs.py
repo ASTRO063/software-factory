@@ -24,9 +24,9 @@ BRIEF_BUDGET_USD = 2.0
 SUGGEST_BUDGET_USD = 2.0
 
 
-def _agent():
+def _agent(trace: str):
     if settings.agents_enabled:
-        return ClaudeStageAgent(None, settings.agent_model)
+        return ClaudeStageAgent(None, settings.agent_model, trace=trace)
     return FakeStageAgent(None)
 
 
@@ -44,7 +44,7 @@ async def generate_brief(project_id: int) -> None:
     path = None
     try:
         path = await workspace.checkout_default(project, f"project-{project_id}-analysis")
-        res = await _agent().run(
+        res = await _agent(f"project-{project_id}-brief").run(
             stage="analyst",
             prompt=prompts.ANALYST,
             system_prompt=f"Project conventions:\n{project.conventions or '(none)'}",
@@ -85,7 +85,7 @@ async def suggest_features(project_id: int, count: int = 5) -> None:
     path = None
     try:
         path = await workspace.checkout_default(project, f"project-{project_id}-suggest")
-        res = await _agent().run(
+        res = await _agent(f"project-{project_id}-suggest").run(
             stage="suggest",
             prompt=prompts.SUGGEST.format(count=count, existing=existing),
             system_prompt=f"Project brief:\n{project.brief or '(none)'}",

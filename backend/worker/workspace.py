@@ -47,19 +47,19 @@ async def prepare(project: Project, run_id: int) -> tuple[Path, str]:
         await sh(f"git branch -D {branch}", cwd=src)
         await sh("git fetch -q origin", cwd=src)  # best effort; fine offline or without a remote
         base = await _base_ref(src, project.default_branch)
-        await _check(sh(f"git worktree add -q -b {branch} {_q(str(path))} {base}", cwd=src))
+        await _check(sh(f"git worktree add -q -b {branch} {_q(str(path))} {_arg(base)}", cwd=src))
     elif project.kind == ProjectKind.existing:
-        res = await sh(f"git clone {project.repo_url} {path}", cwd=settings.workspaces_dir)
+        res = await sh(f"git clone -- {_arg(project.repo_url)} {_q(str(path))}", cwd=settings.workspaces_dir)
         if not res.ok:
             raise RuntimeError(f"git clone failed:\n{res.output}")
-        await _check(sh(f"git checkout -b {branch} origin/{project.default_branch}", cwd=path))
+        await _check(sh(f"git checkout -b {branch} {_q('origin/' + project.default_branch)}", cwd=path))
     else:
         template = TEMPLATES_DIR / (project.template or "")
         if template.is_dir():
             shutil.copytree(template, path)
         else:
             path.mkdir(parents=True)
-        await _check(sh(f"git init -b {project.default_branch} && git add -A && "
+        await _check(sh(f"git init -b {_arg(project.default_branch)} && git add -A && "
                         "git commit --allow-empty -qm 'chore: scaffold from template'", cwd=path))
         await _check(sh(f"git checkout -b {branch}", cwd=path))
 
@@ -78,10 +78,11 @@ async def checkout_default(project: Project, name: str) -> Path:
         src = Path(project.local_path)
         await _drop_worktree(src, path)
         base = await _base_ref(src, project.default_branch)
-        await _check(sh(f"git worktree add -q --detach {_q(str(path))} {base}", cwd=src))
+        await _check(sh(f"git worktree add -q --detach {_q(str(path))} {_arg(base)}", cwd=src))
         return path
     res = await sh(
-        f"git clone --depth 1 --branch {project.default_branch} {project.repo_url} {path}",
+        f"git clone --depth 1 --branch {_arg(project.default_branch)} "
+        f"-- {_arg(project.repo_url)} {_q(str(path))}",
         cwd=settings.workspaces_dir,
     )
     if not res.ok:
@@ -94,12 +95,12 @@ async def publish(project: Project, path: Path, branch: str, title: str, body: s
     await sh(f"git add -A && git commit -qm {_q('feat: ' + title)}", cwd=path)
     if project.kind == ProjectKind.new_app and not project.repo_url:
         # New app: create a private GitHub repo with the default branch, then push the work branch.
-        await _check(sh(f"git checkout -q {project.default_branch} && "
-                        f"gh repo create {_q(project.name)} --private --source . --push && "
+        await _check(sh(f"git checkout -q {_arg(project.default_branch)} && "
+                        f"gh repo create {_arg(project.name)} --private --source . --push && "
                         f"git checkout -q {branch}", cwd=path))
     await _check(sh(f"git push -u origin {branch}", cwd=path))
     res = await _check(sh(
-        f"gh pr create --base {project.default_branch} --head {branch} "
+        f"gh pr create --base {_arg(project.default_branch)} --head {branch} "
         f"--title {_q(title)} --body {_q(body)}", cwd=path))
     return res.output.strip().splitlines()[-1]
 
@@ -113,7 +114,7 @@ async def _drop_worktree(src: Path, path: Path) -> None:
 
 async def _base_ref(src: Path, branch: str) -> str:
     """Prefer the remote's copy of the default branch, else the local one."""
-    remote = await sh(f"git rev-parse -q --verify origin/{branch}", cwd=src)
+    remote = await sh(f"git rev-parse -q --verify {_q('origin/' + branch)}", cwd=src)
     return f"origin/{branch}" if remote.ok else branch
 
 
@@ -126,3 +127,10 @@ async def _check(coro) -> CommandResult:
 
 def _q(s: str) -> str:
     return "'" + s.replace("'", "'\"'\"'") + "'"
+
+
+def _arg(s: str) -> str:
+    """Quote a project-supplied value and refuse ones git or gh would read as an option."""
+    if s.startswith("-"):
+        raise ValueError(f"Value may not start with '-': {s}")
+    return _q(s)

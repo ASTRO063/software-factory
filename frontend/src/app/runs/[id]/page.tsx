@@ -13,7 +13,7 @@ function useRunEvents(runId: string) {
   const { data: history } = useApi<RunEvent[]>(`/runs/${runId}/events`);
   const [live, setLive] = useState<RunEvent[]>([]);
   useEffect(() => {
-    const es = new EventSource(`${API_URL}/api/runs/${runId}/stream`);
+    const es = new EventSource(`${API_URL}/api/runs/${runId}/stream`, { withCredentials: true });
     es.onmessage = (m) => setLive((prev) => [...prev, JSON.parse(m.data) as RunEvent]);
     return () => es.close();
   }, [runId]);
@@ -51,6 +51,14 @@ function EventLine({ e }: { e: RunEvent }) {
   switch (e.type) {
     case "log": text = String(p.text); break;
     case "tool": text = `⚙ ${p.name} ${JSON.stringify(p.input)}`; cls = "text-muted"; break;
+    case "tool_result":
+      text = `  ${p.is_error ? "✗" : "↳"} ${p.name ?? "result"}${typeof p.duration_ms === "number" ? ` (${(p.duration_ms / 1000).toFixed(1)}s)` : ""}${p.is_error ? `: ${String(p.output).slice(0, 300)}` : ""}`;
+      cls = p.is_error ? "text-bad" : "text-muted"; break;
+    case "agent_end": {
+      const u = (p.usage ?? {}) as Record<string, number>;
+      text = `  agent done: ${p.num_turns} turns · ${money(Number(p.cost_usd ?? 0))} · ${(Number(p.duration_ms ?? 0) / 1000).toFixed(1)}s · ${u.input_tokens ?? 0} in / ${u.output_tokens ?? 0} out tokens`;
+      cls = "text-muted"; break;
+    }
     case "stage_start": text = `── ${e.stage} started`; cls = "text-run"; break;
     case "stage_end": text = `── ${e.stage} finished`; cls = "text-ok"; break;
     case "attempt": text = `attempt ${p.attempt}`; cls = "text-warn"; break;
@@ -96,7 +104,10 @@ function RunPageInner() {
           <pre className="whitespace-pre-wrap font-mono text-xs text-muted">{run.spec ?? run.request.body}</pre>
         </Card>
         <Card>
-          <div className="mb-2 font-semibold">Live log</div>
+          <div className="mb-2 flex justify-between font-semibold">
+            Live log
+            <a href={`/traces?name=run-${run.id}`} className="text-xs font-normal text-run underline">Full trace →</a>
+          </div>
           <div ref={logRef} className="h-[60vh] overflow-auto font-mono text-xs leading-relaxed">
             {events.map((e) => <EventLine key={e.id} e={e} />)}
             {active && <div className="text-muted">▌</div>}

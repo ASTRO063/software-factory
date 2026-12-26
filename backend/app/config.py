@@ -10,7 +10,13 @@ class Settings(BaseSettings):
     database_url: str = "sqlite+aiosqlite:///./factory.db"
     # Where each run gets its own checkout of the target repo.
     workspaces_dir: Path = Path("./workspaces")
+    # Local traces of every agent step (JSONL, one file per job); see worker/tracing.py.
+    traces_dir: Path = Path("./traces")
     cors_origins: list[str] = ["http://localhost:3000"]
+    # How long a login lasts.
+    session_days: int = 14
+    # Set to true when served over HTTPS, so the login cookie is never sent in the clear.
+    cookie_secure: bool = False
 
     # Default per-run budgets (overridable per project).
     default_max_attempts: int = 5
