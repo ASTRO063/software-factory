@@ -54,7 +54,7 @@ cd backend && uv run pytest
 ```
 
 ## Local MVP shortcuts (replace before hosting)
-- Runs execute as in-process asyncio tasks → move to a Redis-backed queue + worker processes.
+- Runs execute as in-process asyncio tasks, so use a single backend process; a restart marks active runs as failed for you to re-run → move to a Redis-backed queue + worker processes.
 - LangGraph uses an in-memory checkpointer → `langgraph-checkpoint-postgres`.
 - Tables are created on startup → Alembic migrations.
 - Tables are created on startup without migrations: after pulling schema changes, delete `backend/factory.db`.

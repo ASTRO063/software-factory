@@ -7,13 +7,14 @@ import asyncio
 import logging
 from datetime import UTC, datetime
 
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app import events
 from app.config import settings
 from app.db import SessionLocal
-from app.models import Request, RequestStatus, Run, RunStatus
+from app.models import JobStatus, Project, Request, RequestStatus, Run, RunStatus
 from worker import workspace
 from worker.agents.claude import ClaudeStageAgent
 from worker.agents.fake import FakeStageAgent
@@ -21,6 +22,8 @@ from worker.graph import RunContext, build_graph
 
 log = logging.getLogger(__name__)
 _tasks: dict[int, asyncio.Task] = {}
+_user_cancelled: set[int] = set()
+INTERRUPTED = "Interrupted by a backend restart"
 
 
 # Strong refs to fire-and-forget background jobs (brief, suggestions) so they aren't GC'd.
@@ -52,7 +55,48 @@ def start_run(run_id: int) -> None:
 
 def cancel_run(run_id: int) -> None:
     if task := _tasks.get(run_id):
+        _user_cancelled.add(run_id)
         task.cancel()
+
+
+async def recover_interrupted() -> None:
+    """On startup, fail work the previous process left behind so it can be started again.
+
+    Runs and jobs live in this process's memory, so nothing can be active yet. That holds only
+    while a single backend process uses the database.
+    """
+    async with SessionLocal() as db:
+        runs = await db.execute(
+            update(Run)
+            .where(Run.status.in_([RunStatus.queued, RunStatus.running]))
+            .values(status=RunStatus.failed, error=INTERRUPTED, ended_at=datetime.now(UTC))
+        )
+        requests = await db.scalars(
+            select(Request)
+            .where(Request.status == RequestStatus.in_progress)
+            .options(selectinload(Request.runs))
+        )
+        for request in requests:
+            request.status = _request_status(request.runs[-1] if request.runs else None)
+        await db.execute(
+            update(Project)
+            .where(Project.brief_status == JobStatus.running)
+            .values(brief_status=JobStatus.failed, brief_error=INTERRUPTED)
+        )
+        await db.execute(
+            update(Project)
+            .where(Project.suggest_status == JobStatus.running)
+            .values(suggest_status=JobStatus.failed, suggest_error=INTERRUPTED)
+        )
+        await db.commit()
+    if runs.rowcount:
+        log.warning("marked %s interrupted run(s) as failed", runs.rowcount)
+
+
+def _request_status(run: Run | None) -> RequestStatus:
+    """The backlog status that matches the outcome of a request's last run."""
+    opened = run is not None and run.status == RunStatus.pr_open
+    return RequestStatus.pr_open if opened else RequestStatus.failed
 
 
 async def _update(run_id: int, **fields) -> None:
@@ -67,9 +111,7 @@ async def _sync_request(run_id: int) -> None:
     """Move the backlog request along with its run's outcome."""
     async with SessionLocal() as db:
         run = await db.get(Run, run_id, options=[selectinload(Run.request)])
-        run.request.status = (
-            RequestStatus.pr_open if run.status == RunStatus.pr_open else RequestStatus.failed
-        )
+        run.request.status = _request_status(run)
         await db.commit()
 
 
@@ -108,8 +150,8 @@ async def _execute(run_id: int) -> None:
 
         async def drive():
             # Stream node updates so the Run row reflects the current stage live.
-            async for update in graph.astream(initial, config, stream_mode="updates"):
-                for node, delta in update.items():
+            async for step in graph.astream(initial, config, stream_mode="updates"):
+                for node, delta in step.items():
                     final.update(delta or {})
                     await _update(
                         run_id,
@@ -126,7 +168,10 @@ async def _execute(run_id: int) -> None:
         else:
             await _update(run_id, status=RunStatus.failed, error=final.get("failed_reason"))
     except asyncio.CancelledError:
-        await _update(run_id, status=RunStatus.cancelled, error="Cancelled by user")
+        if run_id in _user_cancelled:
+            await _update(run_id, status=RunStatus.cancelled, error="Cancelled by user")
+        else:  # the server is shutting down
+            await _update(run_id, status=RunStatus.failed, error=INTERRUPTED)
         raise
     except TimeoutError:
         await _update(run_id, status=RunStatus.failed,
@@ -135,6 +180,7 @@ async def _execute(run_id: int) -> None:
         log.exception("run %s crashed", run_id)
         await _update(run_id, status=RunStatus.failed, error=str(e)[-4000:])
     finally:
+        _user_cancelled.discard(run_id)
         await _update(run_id, ended_at=datetime.now(UTC))
         await _sync_request(run_id)
         await events.emit(run_id, "run", "run_end")

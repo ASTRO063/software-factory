@@ -9,6 +9,7 @@ from app.api import projects, requests, runs, traces
 from app.auth import check_origin, current_user
 from app.config import settings
 from app.db import init_db
+from worker.runner import recover_interrupted
 
 # Agent steps are also printed to the server console (full detail lives in traces/*.jsonl).
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
@@ -18,6 +19,7 @@ logging.getLogger("factory.trace").setLevel(logging.INFO)
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await init_db()
+    await recover_interrupted()
     settings.workspaces_dir.mkdir(parents=True, exist_ok=True)
     yield
 
