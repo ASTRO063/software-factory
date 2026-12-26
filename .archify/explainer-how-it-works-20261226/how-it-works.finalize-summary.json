@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "explainer",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/kodimalamanikanta/Manikanta/Projects/personal/software-factory/.archify/explainer-how-it-works-20261226/candidate.archify.md",
+    "sha256": "146ff2d2fdbd7f5a7d9c228342012bd9a382686cd3d5e379dbf43688fa9979ed",
+    "bytes": 6712
+  },
+  "artifact": {
+    "path": "/Users/kodimalamanikanta/Manikanta/Projects/personal/software-factory/.archify/explainer-how-it-works-20261226/how-it-works.html",
+    "sha256": "ea70cc1734da5c4d870e4b89f99bc1e0f985d99c17ee81638e800700aedc13e1",
+    "bytes": 2045776
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "not-run"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/kodimalamanikanta/Manikanta/Projects/personal/software-factory/.archify/explainer-how-it-works-20261226/how-it-works.finalize.json",
+    "summaryReceipt": "/Users/kodimalamanikanta/Manikanta/Projects/personal/software-factory/.archify/explainer-how-it-works-20261226/how-it-works.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 9064,
+  "browserCheck": {
+    "requested": false,
+    "ran": false
+  }
+}

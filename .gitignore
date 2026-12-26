@@ -17,3 +17,6 @@ next-env.d.ts
 
 .DS_Store
 backend/traces/
+
+# Installed locally; see skills-lock.json
+.claude/skills/archify/

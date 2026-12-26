@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "45237d5f-7fa7-4a3c-b295-770fd4d685c6",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "/Users/kodimalamanikanta/Manikanta/Projects/personal/software-factory/.archify/explainer-how-it-works-20261226/candidate.archify.md",
+  "output": "/Users/kodimalamanikanta/Manikanta/Projects/personal/software-factory/.archify/explainer-how-it-works-20261226/how-it-works.html",
+  "specification": {
+    "sha256": "146ff2d2fdbd7f5a7d9c228342012bd9a382686cd3d5e379dbf43688fa9979ed",
+    "bytes": 6712
+  },
+  "artifact": {
+    "sha256": "ea70cc1734da5c4d870e4b89f99bc1e0f985d99c17ee81638e800700aedc13e1",
+    "bytes": 2045776
+  },
+  "explainer": {
+    "preparedSha256": "0f4d39abe9a9fbb8b68916bb5034a1256e7af9b84c425235c5a14c616ed268ca",
+    "dependencies": [
+      {
+        "kind": "repository",
+        "id": "main",
+        "path": "backend/app/main.py",
+        "revision": "838868f50c2071f398bbaa838212de156ffb88e5",
+        "sha256": "e70d26fd698f74c70630538f87bf592e68ab9358ca0127b1183f45084febb66e",
+        "bytes": 739
+      },
+      {
+        "kind": "repository",
+        "id": "models",
+        "path": "backend/app/models.py",
+        "revision": "838868f50c2071f398bbaa838212de156ffb88e5",
+        "sha256": "06a1ebdeea29677d9e864775ba42f9a6482e2e4fbfa7a82bb5ab5a28dea40412",
+        "bytes": 4392
+      },
+      {
+        "kind": "repository",
+        "id": "db",
+        "path": "backend/app/db.py",
+        "revision": "838868f50c2071f398bbaa838212de156ffb88e5",
+        "sha256": "6e8b5b34a89c6e76e865cf09d61c71199ec3bd1182f422ebc65a641b12394506",
+        "bytes": 832
+      },
+      {
+        "kind": "repository",
+        "id": "launch",
+        "path": "backend/worker/runner.py",
+        "revision": "838868f50c2071f398bbaa838212de156ffb88e5",
+        "sha256": "125b1da815108c1764c4025c0af98ad520d40c9df2843658c9c837deff4bc7d9",
+        "bytes": 613
+      },
+      {
+        "kind": "repository",
+        "id": "execute",
+        "path": "backend/worker/runner.py",
+        "revision": "838868f50c2071f398bbaa838212de156ffb88e5",
+        "sha256": "1a8580ac80a935e20be943858413cba6bf40848aecbbed41d12ce6c2cef634a2",
+        "bytes": 2884
+      },
+      {
+        "kind": "repository",
+        "id": "prompt",
+        "path": "backend/worker/graph.py",
+        "revision": "838868f50c2071f398bbaa838212de156ffb88e5",
+        "sha256": "ca5a6936d99ebaa1c2ae14d0b63aac7beb599a50478769a3d764922a6d524072",
+        "bytes": 183
+      },
+      {
+        "kind": "repository",
+        "id": "routing",
+        "path": "backend/worker/graph.py",
+        "revision": "838868f50c2071f398bbaa838212de156ffb88e5",
+        "sha256": "e3d96e1030f3d416481135274470d505e9496ab86c98f29b35f94a4515eb1311",
+        "bytes": 1249
+      },
+      {
+        "kind": "repository",
+        "id": "tester",
+        "path": "backend/worker/graph.py",
+        "revision": "838868f50c2071f398bbaa838212de156ffb88e5",
+        "sha256": "8dd1e30aefc95a27ab197377334adbbbc058d3ec407a4cddf8de42093161aff1",
+        "bytes": 737
+      },
+      {
+        "kind": "repository",
+        "id": "prepare",
+        "path": "backend/worker/workspace.py",
+        "revision": "838868f50c2071f398bbaa838212de156ffb88e5",
+        "sha256": "e2d8da77a8ff055cc65782f8293927811b3c073438b8208553d038d0152fa793",
+        "bytes": 2192
+      },
+      {
+        "kind": "repository",
+        "id": "publish",
+        "path": "backend/worker/workspace.py",
+        "revision": "838868f50c2071f398bbaa838212de156ffb88e5",
+        "sha256": "f09137b30577414cba5fd57d34eb803273817bbc4ff3e901033cc434d80bd4ba",
+        "bytes": 934
+      },
+      {
+        "kind": "repository",
+        "id": "projects",
+        "path": "backend/app/api/projects.py",
+        "revision": "838868f50c2071f398bbaa838212de156ffb88e5",
+        "sha256": "62b83fb99c7602983d394f6975d72460e052d3291157f6b3cf6ce88ebd35c120",
+        "bytes": 3895
+      },
+      {
+        "kind": "repository",
+        "id": "requests",
+        "path": "backend/app/api/requests.py",
+        "revision": "838868f50c2071f398bbaa838212de156ffb88e5",
+        "sha256": "171aea4a06adefb5676f8997c37fba68fac5acf5d532eb580b8a5bf62fb7fcfe",
+        "bytes": 2510
+      },
+      {
+        "kind": "repository",
+        "id": "runs",
+        "path": "backend/app/api/runs.py",
+        "revision": "838868f50c2071f398bbaa838212de156ffb88e5",
+        "sha256": "0225306804d88cc559951fe134bccff85d53e748110fc8b6dfb3e342a1fe1f24",
+        "bytes": 3223
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "service-map",
+        "inline": true,
+        "sha256": "00b462a50269fd4de5c7345a516646facdc38952d654b1c4965d936156e5910a",
+        "bytes": 1166
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "run-flow",
+        "inline": true,
+        "sha256": "abe00538ef993def04f2718480c7b67465de87bb7808e300d92f26ca1b59f1d7",
+        "bytes": 1509
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "data-model",
+        "inline": true,
+        "sha256": "138424b1e46a583fb9fb0111400d2539cbd65e00a3556552f94795a8e1d2523a",
+        "bytes": 1871
+      }
+    ]
+  }
+}
